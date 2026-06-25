@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>厦门出发｜成都-三星堆-都江堰-黄龙-九寨沟 8日</title>
+<meta name="description" content="2026年7月4日前后出发，姐弟二人，必去九寨沟、三星堆、都江堰，尽量顺路不走回头路。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   Design System — edit :root to change theme
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-primary:    #ffffff;
+  --bg-secondary:  #f5f5f7;
+  --bg-tertiary:   #fbfbfd;
+  --bg-grouped:    #f2f2f7;
+  --bg-elevated:   #ffffff;
+  --text-primary:   #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary:  #aeaeb2;
+  --accent:        #0071e3;
+  --accent-hover:  #0077ed;
+  --tint-red:    #ff3b30;
+  --tint-orange: #ff9500;
+  --tint-green:  #34c759;
+  --tint-blue:   #007aff;
+  --tint-purple: #af52de;
+  --tint-pink:   #ff2d55;
+  --separator:  rgba(60, 60, 67, .12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:  0 4px 14px rgba(0,0,0,.08);
+  --shadow-lg:  0 8px 30px rgba(0,0,0,.12);
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+               "Helvetica Neue", "Arial", sans-serif;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.47059;
+  letter-spacing: -0.022em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Map ── */
+#map { width: 100%; height: 40vh; min-height: 280px; position: sticky; top: 0; z-index: 100; }
+.locate-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+  border: none; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.locate-btn.active { color: #007aff; }
+@keyframes loc-pulse {
+  0%   { transform: scale(1); opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.loc-pulse {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(0,122,255,.25);
+  animation: loc-pulse 1.6s ease-out infinite;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(255,255,255,.85); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px); position: sticky; top: 40vh; z-index: 99;
+  border-bottom: .5px solid var(--separator); scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 7px 16px; border-radius: 980px; border: none;
+  background: var(--bg-grouped); color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: all .25s ease;
+  white-space: nowrap; letter-spacing: -0.01em;
+}
+.tab:active { transform: scale(.96); }
+.tab.active { background: var(--accent); color: #fff; }
+
+/* ── Main content ── */
+.content { max-width: 680px; margin: 0 auto; padding: 16px 16px calc(24px + var(--safe-bottom)); }
+
+/* ── Overview ── */
+.hero { text-align: center; padding: 28px 20px 20px; }
+.hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.hero .subtitle { font-size: 17px; color: var(--text-secondary); margin-top: 6px; font-weight: 400; }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.info-card { background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.info-card .label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+.info-card .value { font-size: 15px; font-weight: 600; line-height: 1.4; }
+
+/* ── Section headers ── */
+.section-head { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; padding: 20px 0 8px; }
+
+/* ── Day header ── */
+.day-head { padding: 20px 0 12px; }
+.day-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.day-head p { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ── Route bar ── */
+.route-bar { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-sm); font-size: 13px; color: var(--text-secondary); line-height: 1.7; white-space: pre-line; }
+.route-bar strong { color: var(--text-primary); }
+
+/* ── Timeline ── */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 20px; bottom: 20px; width: 1.5px; background: var(--separator); }
+.tl-item { position: relative; margin-bottom: 10px; }
+.tl-dot { position: absolute; left: -20px; top: 18px; width: 10px; height: 10px; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px var(--bg-secondary); }
+.tl-dot.food    { background: var(--tint-red); }
+.tl-dot.spot    { background: var(--tint-blue); }
+.tl-dot.hotel   { background: var(--tint-orange); }
+.tl-dot.drink   { background: var(--tint-purple); }
+.tl-dot.transport { background: var(--text-tertiary); }
+
+/* ── Card ── */
+.card { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); transition: box-shadow .25s ease; cursor: pointer; }
+.card:active { box-shadow: var(--shadow-md); }
+.card .time { font-size: 12px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .01em; }
+.card .name { font-size: 17px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+.card .desc { font-size: 14px; color: var(--text-secondary); line-height: 1.45; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+.badge.food   { background: rgba(255,59,48,.1);  color: var(--tint-red); }
+.badge.spot   { background: rgba(0,122,255,.1);  color: var(--tint-blue); }
+.badge.drink  { background: rgba(175,82,222,.1); color: var(--tint-purple); }
+
+/* Budget */
+.budget { display: inline-block; margin-top: 6px; padding: 3px 10px; background: var(--bg-grouped); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+/* Payment */
+.pays { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.pay { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.pay.ok  { background: rgba(52,199,89,.1);  color: var(--tint-green); }
+.pay.no  { background: rgba(255,59,48,.08); color: var(--tint-red); }
+.pay.idk { background: rgba(255,149,0,.1);  color: var(--tint-orange); }
+
+/* Links row */
+.links { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+  text-decoration: none !important; transition: filter .2s;
+}
+.btn:active { filter: brightness(.9); }
+.btn.nav    { background: var(--accent); color: #fff; }
+.btn.xhs    { background: #ff2442; color: #fff; }
+.btn.dp     { background: #ffa700; color: #fff; }
+.btn.rsv    { background: var(--tint-green); color: #fff; }
+
+/* Action Sheet */
+.as-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(2px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.as-overlay.show { opacity: 1; pointer-events: auto; }
+.as-sheet {
+  width: 100%; max-width: 420px;
+  padding: 0 8px 34px;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.as-overlay.show .as-sheet { transform: translateY(0); }
+.as-group {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(20px);
+  border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+}
+.as-group .as-item {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px; font-size: 18px; color: #007aff; font-weight: 500;
+  border: none; background: none; width: 100%; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.as-group .as-item + .as-item { border-top: .5px solid rgba(0,0,0,.12); }
+.as-group .as-item:active { background: rgba(0,0,0,.06); }
+.as-cancel { font-weight: 600; }
+
+/* Details — default open */
+.details {
+  margin-top: 10px; padding-top: 10px;
+  border-top: .5px solid var(--separator);
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+.details.closed { display: none; }
+
+/* ── Overview day list ── */
+.day-list .card { margin-bottom: 8px; }
+.day-list .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ── Payment summary ── */
+.pay-summary { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+.pay-summary h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.pay-summary .warn { color: var(--tint-red); }
+.pay-summary .ok-text { color: var(--tint-green); }
+
+/* ── Legend ── */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 0; font-size: 12px; color: var(--text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── Leaflet overrides ── */
+.leaflet-popup-content-wrapper { border-radius: var(--radius-md) !important; box-shadow: var(--shadow-lg) !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; }
+.leaflet-popup-content { font-size: 14px !important; line-height: 1.5 !important; margin: 12px 14px !important; }
+.leaflet-popup-content a { color: var(--accent) !important; }
+.leaflet-popup-tip { background: #fff !important; }
+.leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; font-size: 16px !important; border-radius: 10px !important; background: rgba(255,255,255,.85) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; border: .5px solid var(--separator) !important; color: var(--text-primary) !important; }
+.leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow-md) !important; border: none !important; }
+.leaflet-control-attribution { font-size: 9px !important; opacity: .5; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Hotel and Days data                 ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const HOTEL = {
+  "name": "\u5168\u5b63\u9152\u5e97(\u6210\u90fd\u6625\u7199\u8defIFS\u56fd\u91d1\u4e2d\u5fc3\u5e97) / \u4e5d\u5be8\u6c9f\u6c9f\u53e3\u9152\u5e97\u7fa4",
+  "lat": 30.657405,
+  "lng": 104.079408
+};
+
+const DAYS = [
+  {
+    "id": 0,
+    "label": "\u603b\u89c8",
+    "color": "#0071e3",
+    "locations": []
+  },
+  {
+    "id": 1,
+    "label": "D1",
+    "date": "7\u67084\u65e5 \u5468\u516d",
+    "title": "\u53a6\u95e8\u98de\u6210\u90fd\uff0c\u8f7b\u677e\u843d\u5730",
+    "color": "#0071e3",
+    "locations": [
+      {
+        "name": "\u53a6\u95e8\u9ad8\u5d0e\u673a\u573a T4",
+        "lat": 24.544036,
+        "lng": 118.127739,
+        "type": "transport",
+        "time": "14:15",
+        "desc": "\u63a8\u8350\u5ddd\u822a 3U6982\uff0c14:15-16:55\uff0c\u76f4\u98de\u5929\u5e9c\uff0c\u5f80\u8fd4\u53c2\u8003 \u00a51330/\u4eba\u3002",
+        "budget": "\u4e24\u4eba\u673a\u7968\u53c2\u8003 \u00a52660 \u8d77",
+        "reserve": "https://a.feizhu.com/3pUn4S",
+        "detail": "\u98de\u732a\u5b9e\u65f6\u7ed3\u679c\u663e\u793a\uff1a7\u67084\u65e5\u53a6\u95e8\u81f3\u6210\u90fd\u30017\u670811\u65e5\u6210\u90fd\u8fd4\u53a6\u95e8\u6709\u591a\u7ec4\u76f4\u98de/\u7ecf\u505c\u7ec4\u5408\u3002\u7efc\u5408\u65f6\u95f4\u4e0e\u4f53\u529b\uff0c\u4f18\u5148\u9009\u4e0b\u5348\u62b5\u8fbe\u6210\u90fd\u3001\u8fd4\u7a0b\u4e2d\u5348\u79bb\u5f00\u7684\u76f4\u98de\u7ec4\u5408\u3002"
+      },
+      {
+        "name": "\u6210\u90fd\u5929\u5e9c\u56fd\u9645\u673a\u573a",
+        "lat": 30.308083,
+        "lng": 104.446445,
+        "type": "transport",
+        "time": "16:55",
+        "desc": "\u843d\u5730\u540e\u8fdb\u57ce\uff0c\u5efa\u8bae\u4f4f\u6625\u7199\u8def/\u592a\u53e4\u91cc\u6216\u6210\u90fd\u4e1c\u7ad9\u9644\u8fd1\u3002",
+        "detail": "\u5982\u679c\u9009\u62e9\u66f4\u65e9\u822a\u73ed\uff0c\u4e5f\u53ef\u4ee5\u5f53\u665a\u5b89\u6392\u6210\u90fd\u535a\u7269\u9986/\u4eba\u6c11\u516c\u56ed\uff1b\u82e5\u665a\u70b9\uff0c\u76f4\u63a5\u5165\u4f4f\u4f11\u606f\u3002"
+      },
+      {
+        "name": "\u6625\u7199\u8def / \u592a\u53e4\u91cc",
+        "lat": 30.651481,
+        "lng": 104.082079,
+        "type": "spot",
+        "time": "19:30",
+        "desc": "\u7b2c\u4e00\u665a\u53ea\u5403\u996d\u6563\u6b65\uff0c\u4e0d\u5b89\u6392\u91cd\u666f\u70b9\u3002",
+        "xhsKeyword": "\u6210\u90fd\u6625\u7199\u8def\u592a\u53e4\u91cc\u665a\u9910",
+        "dianpingKeyword": "\u6625\u7199\u8def \u5ddd\u83dc"
+      },
+      {
+        "name": "\u5168\u5b63\u9152\u5e97(\u6210\u90fd\u6625\u7199\u8defIFS\u56fd\u91d1\u4e2d\u5fc3\u5e97)",
+        "lat": 30.657405,
+        "lng": 104.079408,
+        "type": "hotel",
+        "time": "21:00",
+        "desc": "\u643a\u7a0b\u8054\u60f3\u5019\u9009\uff0c\u4f4d\u7f6e\u9002\u5408\u7b2c\u4e00\u665a\u5403\u901b\u548c\u6b21\u65e5\u53bb\u6210\u90fd\u4e1c\u3002",
+        "budget": "\u4ee5\u5e73\u53f0\u5b9e\u65f6\u4ef7\u4e3a\u51c6",
+        "reserve": "https://hotels.ctrip.com/hotels/detail/?hotelid=1746821"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "label": "D2",
+    "date": "7\u67085\u65e5 \u5468\u65e5",
+    "title": "\u4e09\u661f\u5806\u6df1\u5ea6\u53c2\u89c2\uff0c\u4f4f\u6210\u90fd\u6216\u90fd\u6c5f\u5830",
+    "color": "#34c759",
+    "locations": [
+      {
+        "name": "\u6210\u90fd\u4e1c\u7ad9",
+        "lat": 30.628941,
+        "lng": 104.141039,
+        "type": "transport",
+        "time": "08:30",
+        "desc": "\u52a8\u8f66/\u57ce\u9645\u53bb\u5e7f\u6c49\u4e09\u661f\u5806\u7ad9\uff0c\u7ad9\u5230\u535a\u7269\u9986\u7ea6\u9700\u6253\u8f66\u63a5\u9a73\u3002"
+      },
+      {
+        "name": "\u4e09\u661f\u5806\u7ad9",
+        "lat": 30.941605,
+        "lng": 104.210584,
+        "type": "transport",
+        "time": "09:30",
+        "desc": "\u5230\u7ad9\u540e\u6253\u8f66\u524d\u5f80\u4e09\u661f\u5806\u535a\u7269\u9986\u3002"
+      },
+      {
+        "name": "\u4e09\u661f\u5806\u535a\u7269\u9986",
+        "lat": 31.001448,
+        "lng": 104.218638,
+        "type": "spot",
+        "time": "10:00",
+        "desc": "\u5fc5\u53bb\u70b9\u3002\u5efa\u8bae\u9884\u7ea6\u4e0a\u5348\u573a\uff0c\u9884\u7559 4-5 \u5c0f\u65f6\uff0c\u79df\u8bb2\u89e3\u5668\u6216\u4eba\u5de5\u8bb2\u89e3\u3002",
+        "reserve": "https://www.sxd.cn/",
+        "xhsKeyword": "\u4e09\u661f\u5806\u535a\u7269\u9986 \u9884\u7ea6 \u8bb2\u89e3 \u653b\u7565",
+        "detail": "\u5c0f\u7ea2\u4e66\u8fd1\u671f\u653b\u7565\u91cc\uff0c\u4e09\u661f\u5806\u901a\u5e38\u4e0e\u6210\u90fd\u3001\u4e5d\u5be8\u6c9f\u7ec4\u5408\u4e3a 4-6 \u65e5\u8def\u7ebf\uff1b\u672c\u65b9\u6848\u7ed9\u4e09\u661f\u5806\u5355\u72ec\u534a\u5929\u4ee5\u4e0a\uff0c\u907f\u514d\u770b\u5c55\u8d76\u8def\u3002"
+      },
+      {
+        "name": "\u90fd\u6c5f\u5830\u5357\u6865\u7247\u533a",
+        "lat": 30.997783,
+        "lng": 103.618638,
+        "type": "hotel",
+        "time": "18:30",
+        "desc": "\u5982\u679c\u60f3\u51cf\u5c11\u6b21\u65e5\u5954\u6ce2\uff0c\u5efa\u8bae\u665a\u95f4\u8f6c\u4f4f\u90fd\u6c5f\u5830\u5357\u6865/\u704c\u53bf\u53e4\u57ce\u9644\u8fd1\u3002",
+        "budget": "\u98de\u732a\u5019\u9009\uff1a\u6f2b\u5c45\u5357\u6865\u9152\u5e97\u7ea6 \u00a5171 \u8d77",
+        "reserve": "https://a.feizhu.com/0DqsTr",
+        "xhsKeyword": "\u90fd\u6c5f\u5830\u5357\u6865\u591c\u666f \u4f4f\u5bbf"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "label": "D3",
+    "date": "7\u67086\u65e5 \u5468\u4e00",
+    "title": "\u90fd\u6c5f\u5830\u666f\u533a + \u5357\u6865\u591c\u666f",
+    "color": "#ff9500",
+    "locations": [
+      {
+        "name": "\u90fd\u6c5f\u5830\u666f\u533a",
+        "lat": 31.00256,
+        "lng": 103.609113,
+        "type": "spot",
+        "time": "09:00",
+        "desc": "\u9c7c\u5634\u3001\u98de\u6c99\u5830\u3001\u5b9d\u74f6\u53e3\u3001\u5b89\u6f9c\u7d22\u6865\u3001\u4e8c\u738b\u5e99\u3002\u4e0a\u5348\u8fdb\u666f\u533a\u66f4\u8212\u670d\u3002",
+        "reserve": "https://www.djy517.com/",
+        "xhsKeyword": "\u90fd\u6c5f\u5830\u666f\u533a \u6e38\u73a9\u987a\u5e8f",
+        "detail": "\u90fd\u6c5f\u5830\u662f\u5fc5\u53bb\u70b9\u3002\u6691\u671f\u5efa\u8bae\u4e0a\u5348\u8fdb\uff0c\u4e0b\u5348\u7559\u7ed9\u704c\u53bf\u53e4\u57ce\u548c\u5357\u6865\uff0c\u907f\u514d\u628a\u9752\u57ce\u5c71\u3001\u90fd\u6c5f\u5830\u3001\u5317\u4e0a\u963f\u575d\u5168\u585e\u8fdb\u540c\u4e00\u5929\u3002"
+      },
+      {
+        "name": "\u704c\u53bf\u53e4\u57ce",
+        "lat": 30.9972,
+        "lng": 103.6195,
+        "type": "spot",
+        "time": "15:30",
+        "desc": "\u666f\u533a\u51fa\u6765\u540e\u987a\u8def\u4f11\u6574\u3001\u5403\u996d\u3002",
+        "xhsKeyword": "\u704c\u53bf\u53e4\u57ce \u7f8e\u98df"
+      },
+      {
+        "name": "\u5357\u6865",
+        "lat": 30.9981,
+        "lng": 103.6179,
+        "type": "spot",
+        "time": "20:00",
+        "desc": "\u770b\u591c\u666f\uff0c\u4f4f\u9644\u8fd1\u6700\u7701\u4f53\u529b\u3002",
+        "xhsKeyword": "\u90fd\u6c5f\u5830\u5357\u6865\u84dd\u773c\u6cea"
+      },
+      {
+        "name": "\u9752\u57ce\u5c71\u524d\u5c71",
+        "lat": 30.904808,
+        "lng": 103.567488,
+        "type": "spot",
+        "time": "\u2014",
+        "desc": "\u5907\u9009\uff1a\u82e5\u4e0d\u60f3\u53bb\u9ec4\u9f99\uff0c\u53ef\u628a D4 \u4e0a\u5348\u7559\u7ed9\u9752\u57ce\u5c71\uff1b\u82e5\u6309\u4e3b\u7ebf\u5317\u4e0a\uff0c\u9752\u57ce\u5c71\u5efa\u8bae\u5220\u6389\u3002",
+        "xhsKeyword": "\u9752\u57ce\u5c71\u524d\u5c71 \u534a\u65e5\u653b\u7565"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "label": "D4",
+    "date": "7\u67087\u65e5 \u5468\u4e8c",
+    "title": "\u90fd\u6c5f\u5830\u5317\u4e0a\uff0c\u7ecf\u677e\u6f58/\u5ddd\u4e3b\u5bfa\u8fc7\u6e21",
+    "color": "#af52de",
+    "locations": [
+      {
+        "name": "\u90fd\u6c5f\u5830\u5357\u6865\u7247\u533a",
+        "lat": 30.997783,
+        "lng": 103.618638,
+        "type": "transport",
+        "time": "09:00",
+        "desc": "\u5efa\u8bae\u5305\u8f66/\u62fc\u8f66\u5317\u4e0a\uff0c\u8def\u7ebf\uff1a\u90fd\u6c5f\u5830-\u6c76\u5ddd-\u8302\u53bf-\u677e\u6f58/\u5ddd\u4e3b\u5bfa\u3002",
+        "detail": "\u8fd9\u5929\u662f\u5168\u7a0b\u6700\u5173\u952e\u7684\u4ea4\u901a\u65e5\u30027\u6708\u96e8\u5b63\u5c71\u8def\u8981\u767d\u5929\u8d70\uff0c\u4e0d\u5efa\u8bae\u591c\u95f4\u8d76\u8def\u3002"
+      },
+      {
+        "name": "\u677e\u6f58\u53e4\u57ce",
+        "lat": 32.637556,
+        "lng": 103.598349,
+        "type": "spot",
+        "time": "16:30",
+        "desc": "\u4f5c\u4e3a\u5317\u4e0a\u8fc7\u6e21\u70b9\uff0c\u901b\u53e4\u57ce\u3001\u5403\u665a\u996d\uff0c\u907f\u514d\u5f53\u5929\u76f4\u63a5\u786c\u51b2\u4e5d\u5be8\u6c9f\u3002",
+        "xhsKeyword": "\u677e\u6f58\u53e4\u57ce \u4f4f\u5bbf \u7f8e\u98df"
+      },
+      {
+        "name": "\u5ddd\u4e3b\u5bfa / \u9ec4\u9f99\u4e5d\u5be8\u7ad9\u5468\u8fb9",
+        "lat": 32.774979,
+        "lng": 103.621671,
+        "type": "hotel",
+        "time": "20:00",
+        "desc": "\u4f4f\u5ddd\u4e3b\u5bfa\u6216\u9ec4\u9f99\u4e5d\u5be8\u7ad9\u9644\u8fd1\uff0c\u7b2c\u4e8c\u5929\u53bb\u9ec4\u9f99\u66f4\u987a\u3002",
+        "budget": "\u643a\u7a0b\u8054\u60f3\uff1a\u9ec4\u9f99\u4e5d\u5be8\u7ad9\u5468\u8fb9\u5ba2\u6808/\u9152\u5e97\u8f83\u591a"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "label": "D5",
+    "date": "7\u67088\u65e5 \u5468\u4e09",
+    "title": "\u9ec4\u9f99\u666f\u533a\uff0c\u508d\u665a\u5230\u4e5d\u5be8\u6c9f\u6c9f\u53e3",
+    "color": "#ff2d55",
+    "locations": [
+      {
+        "name": "\u9ec4\u9f99\u98ce\u666f\u540d\u80dc\u533a",
+        "lat": 32.742879,
+        "lng": 103.832779,
+        "type": "spot",
+        "time": "09:30",
+        "desc": "\u5929\u6c14\u597d\u5219\u53bb\u9ec4\u9f99\uff0c\u7f06\u8f66\u4e0a\u884c\u3001\u6b65\u884c\u4e0b\u884c\u66f4\u7701\u4f53\u529b\uff1b\u5982\u9ad8\u53cd\u6216\u5927\u96e8\uff0c\u6539\u677e\u6f58/\u5ddd\u4e3b\u5bfa\u8f7b\u677e\u65e5\u3002",
+        "xhsKeyword": "\u9ec4\u9f99 \u4e5d\u5be8\u6c9f \u4ea4\u901a \u653b\u7565",
+        "detail": "\u5c0f\u7ea2\u4e66\u8fd1\u671f\u9ad8\u8d5e\u7b14\u8bb0\u96c6\u4e2d\u63d0\u9192\u9ec4\u9f99\u4e0e\u4e5d\u5be8\u6c9f\u4ea4\u901a\u8854\u63a5\u3001\u4f53\u529b\u5206\u914d\u3002\u9ec4\u9f99\u6d77\u62d4\u8f83\u9ad8\uff0c\u59d0\u5f1f\u4fe9\u51fa\u884c\u5efa\u8bae\u4e0d\u8981\u628a\u9ec4\u9f99\u548c\u4e5d\u5be8\u6c9f\u5168\u5929\u585e\u5728\u540c\u4e00\u5929\u3002"
+      },
+      {
+        "name": "\u4e5d\u5be8\u6c9f\u6c9f\u53e3 / \u6e38\u5ba2\u4e2d\u5fc3",
+        "lat": 33.266801,
+        "lng": 103.919367,
+        "type": "transport",
+        "time": "18:30",
+        "desc": "\u508d\u665a\u5230\u6c9f\u53e3\uff0c\u4f4f\u6e38\u5ba2\u4e2d\u5fc3/\u8fb9\u8fb9\u8857/\u5f6d\u4e30\u6751\u9644\u8fd1\uff0c\u65b9\u4fbf\u7b2c\u4e8c\u5929\u65e9\u8fdb\u6c9f\u3002",
+        "xhsKeyword": "\u4e5d\u5be8\u6c9f\u6c9f\u53e3 \u4f4f\u5bbf \u6e38\u5ba2\u4e2d\u5fc3"
+      },
+      {
+        "name": "\u963f\u575d\u85cf\u4e91\u5c45\u6c11\u5bbf(\u6c9f\u53e3\u5e97)",
+        "lat": 33.223676,
+        "lng": 103.90992,
+        "type": "hotel",
+        "time": "20:00",
+        "desc": "\u98de\u732a\u6c9f\u53e3\u9644\u8fd1\u5019\u9009\uff0c7\u67088-10\u65e5\u53c2\u8003 \u00a5420 \u8d77\u3002",
+        "budget": "\u98de\u732a\u5b9e\u65f6\u5019\u9009 \u00a5420 \u8d77",
+        "reserve": "https://a.feizhu.com/0txQ9v"
+      },
+      {
+        "name": "\u4e5d\u5be8\u6c9f\u666f\u533a\u6e38\u5ba2\u4e2d\u5fc3\u8fb9\u8fb9\u8857\u4e9a\u6735S\u9152\u5e97",
+        "lat": 33.272604,
+        "lng": 103.92498,
+        "type": "hotel",
+        "time": "\u2014",
+        "desc": "\u643a\u7a0b\u8054\u60f3\u5019\u9009\uff0c\u79bb\u6e38\u5ba2\u4e2d\u5fc3\u66f4\u8fd1\uff0c\u9002\u5408\u9884\u7b97\u4e0a\u8c03\u65f6\u4f18\u5148\u770b\u3002",
+        "reserve": "https://hotels.ctrip.com/hotels/detail/?hotelid=134858463"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "label": "D6",
+    "date": "7\u67089\u65e5 \u5468\u56db",
+    "title": "\u4e5d\u5be8\u6c9f\u5168\u5929",
+    "color": "#5ac8fa",
+    "locations": [
+      {
+        "name": "\u4e5d\u5be8\u6c9f\u98ce\u666f\u540d\u80dc\u533a-\u6e38\u5ba2\u4e2d\u5fc3",
+        "lat": 33.266801,
+        "lng": 103.919367,
+        "type": "spot",
+        "time": "07:30",
+        "desc": "\u5fc5\u53bb\u70b9\u3002\u65e9\u8fdb\u6c9f\uff0c\u5148\u5750\u89c2\u5149\u8f66\u5230\u9ad8\u70b9\uff0c\u518d\u6309\u65e5\u5219\u6c9f/\u5219\u67e5\u6d3c\u6c9f/\u6811\u6b63\u6c9f\u53d6\u820d\u3002",
+        "reserve": "https://www.jiuzhai.com/",
+        "xhsKeyword": "\u4e5d\u5be8\u6c9f \u4e00\u65e5 \u6e38\u73a9\u8def\u7ebf 2026",
+        "detail": "\u4f18\u5148\u7ea7\uff1a\u4e94\u82b1\u6d77\u3001\u73cd\u73e0\u6ee9\u7011\u5e03\u3001\u955c\u6d77\u3001\u957f\u6d77\u3001\u4e94\u5f69\u6c60\u3001\u8bfa\u65e5\u6717\u7011\u5e03\u3001\u6811\u6b63\u7fa4\u6d77\u30027\u6708\u96e8\u5b63\u5e26\u96e8\u5177\u3001\u9632\u6ed1\u978b\u3001\u8584\u5916\u5957\u3002"
+      },
+      {
+        "name": "\u4e5d\u5be8\u6c9f\u6c9f\u53e3\u9910\u996e\u533a",
+        "lat": 33.27283,
+        "lng": 103.924048,
+        "type": "food",
+        "time": "19:00",
+        "desc": "\u5c0f\u7ea2\u4e66 2026 \u5e74 3-6 \u6708\u591a\u7bc7\u6c9f\u53e3\u9910\u996e\u7b14\u8bb0\u96c6\u4e2d\u63a8\u8350\u7266\u725b\u8089\u6c64\u9505/\u85cf\u9910\uff0c\u73b0\u573a\u6309\u6392\u961f\u548c\u8ddd\u79bb\u9009\u3002",
+        "xhsKeyword": "\u4e5d\u5be8\u6c9f\u6c9f\u53e3\u9910\u5385\u6ca1\u8e29\u96f7 \u7266\u725b\u8089\u6c64\u9505",
+        "dianpingKeyword": "\u4e5d\u5be8\u6c9f \u7266\u725b\u8089\u6c64\u9505"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "label": "D7",
+    "date": "7\u670810\u65e5 \u5468\u4e94",
+    "title": "\u4e5d\u5be8\u6c9f\u4e8c\u5237\u6216\u4f11\u6574\uff0c\u52a8\u8f66\u56de\u6210\u90fd",
+    "color": "#5856d6",
+    "locations": [
+      {
+        "name": "\u4e5d\u5be8\u6c9f\u98ce\u666f\u540d\u80dc\u533a-\u6e38\u5ba2\u4e2d\u5fc3",
+        "lat": 33.266801,
+        "lng": 103.919367,
+        "type": "spot",
+        "time": "08:30",
+        "desc": "\u6309\u5929\u6c14\u548c\u4f53\u529b\u4e8c\u5237\u7cbe\u534e\uff1b\u82e5 D6 \u5df2\u5b8c\u6574\u6e38\u73a9\uff0c\u672c\u65e5\u4e0a\u5348\u53ef\u7761\u5230\u81ea\u7136\u9192\u3002",
+        "xhsKeyword": "\u4e5d\u5be8\u6c9f \u4f4e\u7cbe\u529b \u653b\u7565"
+      },
+      {
+        "name": "\u9ec4\u9f99\u4e5d\u5be8\u7ad9",
+        "lat": 32.74541,
+        "lng": 103.615271,
+        "type": "transport",
+        "time": "15:00",
+        "desc": "\u4ece\u6c9f\u53e3\u5230\u9ec4\u9f99\u4e5d\u5be8\u7ad9\u9700\u9884\u7559\u7ea6 2 \u5c0f\u65f6\u4ee5\u4e0a\u63a5\u9a73\u65f6\u95f4\u3002",
+        "detail": "\u98de\u732a\u52a8\u8f66\u7ed3\u679c\u663e\u793a\uff1a7\u670810\u65e5\u9ec4\u9f99\u4e5d\u5be8\u81f3\u6210\u90fd\u4e1c\u6709\u591a\u73ed\u76f4\u8fbe\uff0c\u63a8\u8350 16:25-18:07 C6364\uff0c\u65e2\u4fdd\u7559\u4e0a\u5348\u5f39\u6027\uff0c\u53c8\u4e0d\u4f1a\u592a\u665a\u5230\u6210\u90fd\u3002"
+      },
+      {
+        "name": "\u6210\u90fd\u4e1c\u7ad9",
+        "lat": 30.628941,
+        "lng": 104.141039,
+        "type": "transport",
+        "time": "18:07",
+        "desc": "\u62b5\u8fbe\u6210\u90fd\u4e1c\uff0c\u5efa\u8bae\u4f4f\u4e1c\u7ad9\u6216\u6625\u7199\u8def\uff0c\u7b2c\u4e8c\u5929\u8fd4\u7a0b\u4e0d\u8d76\u3002",
+        "budget": "\u52a8\u8f66\u4e8c\u7b49\u5ea7\u7ea6 \u00a5143/\u4eba",
+        "reserve": "https://a.feizhu.com/2Uz6rE"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "label": "D8",
+    "date": "7\u670811\u65e5 \u5468\u516d",
+    "title": "\u6210\u90fd\u534a\u65e5\uff0c\u98de\u56de\u53a6\u95e8",
+    "color": "#8e8e93",
+    "locations": [
+      {
+        "name": "\u6210\u90fd\u535a\u7269\u9986 / \u4eba\u6c11\u516c\u56ed",
+        "lat": 30.65999,
+        "lng": 104.06301,
+        "type": "spot",
+        "time": "09:30",
+        "desc": "\u8fd4\u7a0b\u65e5\u4e0d\u8dd1\u8fdc\uff0c\u5e02\u533a\u8f7b\u677e\u8865\u4e00\u4e2a\u5ba4\u5185/\u8336\u9986\u70b9\u3002",
+        "xhsKeyword": "\u6210\u90fd\u535a\u7269\u9986 \u4eba\u6c11\u516c\u56ed \u534a\u65e5"
+      },
+      {
+        "name": "\u6210\u90fd\u5929\u5e9c\u56fd\u9645\u673a\u573a",
+        "lat": 30.308083,
+        "lng": 104.446445,
+        "type": "transport",
+        "time": "13:30",
+        "desc": "\u9884\u7559\u8fdb\u673a\u573a\u65f6\u95f4\u3002\u63a8\u8350\u5ddd\u822a 3U6981\uff0c10:30-13:15 \u66f4\u7a33\uff1b\u82e5\u60f3\u591a\u73a9\u534a\u5929\uff0c\u53ef\u6539\u665a\u73ed\u4f46\u98ce\u9669\u66f4\u9ad8\u3002",
+        "reserve": "https://a.feizhu.com/3pUn4S"
+      },
+      {
+        "name": "\u53a6\u95e8\u9ad8\u5d0e\u673a\u573a T4",
+        "lat": 24.544036,
+        "lng": 118.127739,
+        "type": "transport",
+        "time": "13:15 / \u665a\u95f4",
+        "desc": "\u8fd4\u7a0b\u62b5\u53a6\u3002"
+      }
+    ]
+  }
+];
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Overview tab content                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+function overviewContent() {
+  return "\n<div class=\"hero\"><h1>\u53a6\u95e8\u51fa\u53d1\uff5c\u6210\u90fd-\u4e09\u661f\u5806-\u90fd\u6c5f\u5830-\u9ec4\u9f99-\u4e5d\u5be8\u6c9f 8\u65e5</h1><p class=\"subtitle\">7\u67084\u65e5\u5de6\u53f3\u51fa\u53d1 \u00b7 8\u59297\u665a \u00b7 \u59d0\u5f1f\u4e8c\u4eba \u00b7 \u5c11\u8d70\u56de\u5934\u8def</p></div>\n<div class=\"info-grid\">\n  <div class=\"info-card\"><div class=\"label\">\u63a8\u8350\u4f4f\u6cd5</div><div class=\"value\">\u6210\u90fd\u6625\u7199\u8def/\u4e1c\u7ad9 + \u90fd\u6c5f\u5830\u5357\u6865 + \u5ddd\u4e3b\u5bfa/\u677e\u6f58 + \u4e5d\u5be8\u6c9f\u6c9f\u53e3</div></div>\n  <div class=\"info-card\"><div class=\"label\">\u822a\u73ed\u53c2\u8003</div><div class=\"value\">\u53a6\u95e8-\u6210\u90fd\u76f4\u98de\u5f80\u8fd4\uff0c\u98de\u732a\u7ea6 \u00a51189-1390/\u4eba\u8d77</div></div>\n  <div class=\"info-card\"><div class=\"label\">\u6838\u5fc3\u4ea4\u901a</div><div class=\"value\">\u90fd\u6c5f\u5830\u5305\u8f66\u5317\u4e0a\uff1b\u9ec4\u9f99\u4e5d\u5be8\u7ad9\u52a8\u8f66\u56de\u6210\u90fd\u4e1c</div></div>\n  <div class=\"info-card\"><div class=\"label\">\u9884\u7b97\u7c97\u4f30</div><div class=\"value\">\u4e24\u4eba\u7ea6 \u00a51.2\u4e07-2.2\u4e07\uff0c\u89c6\u9152\u5e97\u548c\u5305\u8f66\u6d6e\u52a8</div></div>\n</div>\n<div class=\"section-head\">\u884c\u7a0b\u6982\u89c8</div>\n<div class=\"day-list\"><div class=\"card\" onclick=\"go(1)\"><div class=\"name\"><span class=\"dot\" style=\"background:#0071e3\"></span>D1 \u00b7 \u53a6\u95e8\u98de\u6210\u90fd\uff0c\u8f7b\u677e\u843d\u5730</div><div class=\"desc\">7\u67084\u65e5 \u5468\u516d</div></div><div class=\"card\" onclick=\"go(2)\"><div class=\"name\"><span class=\"dot\" style=\"background:#34c759\"></span>D2 \u00b7 \u4e09\u661f\u5806\u6df1\u5ea6\u53c2\u89c2\uff0c\u4f4f\u6210\u90fd\u6216\u90fd\u6c5f\u5830</div><div class=\"desc\">7\u67085\u65e5 \u5468\u65e5</div></div><div class=\"card\" onclick=\"go(3)\"><div class=\"name\"><span class=\"dot\" style=\"background:#ff9500\"></span>D3 \u00b7 \u90fd\u6c5f\u5830\u666f\u533a + \u5357\u6865\u591c\u666f</div><div class=\"desc\">7\u67086\u65e5 \u5468\u4e00</div></div><div class=\"card\" onclick=\"go(4)\"><div class=\"name\"><span class=\"dot\" style=\"background:#af52de\"></span>D4 \u00b7 \u90fd\u6c5f\u5830\u5317\u4e0a\uff0c\u7ecf\u677e\u6f58/\u5ddd\u4e3b\u5bfa\u8fc7\u6e21</div><div class=\"desc\">7\u67087\u65e5 \u5468\u4e8c</div></div><div class=\"card\" onclick=\"go(5)\"><div class=\"name\"><span class=\"dot\" style=\"background:#ff2d55\"></span>D5 \u00b7 \u9ec4\u9f99\u666f\u533a\uff0c\u508d\u665a\u5230\u4e5d\u5be8\u6c9f\u6c9f\u53e3</div><div class=\"desc\">7\u67088\u65e5 \u5468\u4e09</div></div><div class=\"card\" onclick=\"go(6)\"><div class=\"name\"><span class=\"dot\" style=\"background:#5ac8fa\"></span>D6 \u00b7 \u4e5d\u5be8\u6c9f\u5168\u5929</div><div class=\"desc\">7\u67089\u65e5 \u5468\u56db</div></div><div class=\"card\" onclick=\"go(7)\"><div class=\"name\"><span class=\"dot\" style=\"background:#5856d6\"></span>D7 \u00b7 \u4e5d\u5be8\u6c9f\u4e8c\u5237\u6216\u4f11\u6574\uff0c\u52a8\u8f66\u56de\u6210\u90fd</div><div class=\"desc\">7\u670810\u65e5 \u5468\u4e94</div></div><div class=\"card\" onclick=\"go(8)\"><div class=\"name\"><span class=\"dot\" style=\"background:#8e8e93\"></span>D8 \u00b7 \u6210\u90fd\u534a\u65e5\uff0c\u98de\u56de\u53a6\u95e8</div><div class=\"desc\">7\u670811\u65e5 \u5468\u516d</div></div></div>\n<div class=\"section-head\">\u5e73\u53f0\u4fe1\u53f7</div>\n<div class=\"day-list\">\n  <div class=\"card\"><div class=\"name\">\u98de\u732a</div><div class=\"desc\">\u5df2\u67e5 7\u67084\u65e5\u53a6\u95e8\u5f80\u8fd4\u6210\u90fd\u673a\u7968\u3001\u6c9f\u53e3/\u90fd\u6c5f\u5830\u9152\u5e97\u3001\u9ec4\u9f99\u4e5d\u5be8\u8fd4\u6210\u90fd\u52a8\u8f66\uff1b\u4ef7\u683c\u4e3a\u5b9e\u65f6\u53c2\u8003\uff0c\u51fa\u7968\u524d\u4e8c\u6b21\u6838\u9a8c\u3002</div></div>\n  <div class=\"card\"><div class=\"name\">\u643a\u7a0b</div><div class=\"desc\">\u7528\u4e8e\u76ee\u7684\u5730\u3001\u9152\u5e97\u8054\u60f3\u548c\u5750\u6807\u6821\u51c6\uff1b\u9152\u5e97\u5217\u8868\u9875\u89e6\u53d1\u9a8c\u8bc1\u7801\uff0c\u5148\u91c7\u7528\u8054\u60f3\u9875\u548c\u98de\u732a\u4ef7\u683c\u4ea4\u53c9\u53c2\u8003\u3002</div></div>\n  <div class=\"card\"><div class=\"name\">\u5c0f\u7ea2\u4e66</div><div class=\"desc\">2026\u5e745-6\u6708\u8fd1\u671f\u7b14\u8bb0\u96c6\u4e2d\u63d0\u793a\uff1a\u9ec4\u9f99/\u4e5d\u5be8\u4ea4\u901a\u9700\u9884\u7559\u63a5\u9a73\u65f6\u95f4\uff0c\u4f4e\u7cbe\u529b\u73a9\u6cd5\u5efa\u8bae\u7ed9\u4e5d\u5be8\u6c9f\u81f3\u5c11 1.5 \u5929\u3002</div></div>\n  <div class=\"card\"><div class=\"name\">\u5927\u4f17\u70b9\u8bc4</div><div class=\"desc\">\u5df2\u8fde\u901a Browser Bridge\uff0c\u4f46\u641c\u7d22\u9700\u767b\u5f55\u70b9\u8bc4\u8d26\u53f7\uff1b\u9875\u9762\u4fdd\u7559\u70b9\u8bc4\u5165\u53e3\uff0c\u51fa\u884c\u524d\u53ef\u70b9\u5f00\u770b\u6392\u961f\u4e0e\u8bc4\u4ef7\u3002</div></div>\n</div>\n<div class=\"section-head\">\u53d6\u820d\u8bf4\u660e</div>\n<div class=\"day-list\">\n  <div class=\"card\"><div class=\"name\">\u5220\u6389\u4e50\u5c71/\u5ce8\u7709/\u56db\u59d1\u5a18\u5c71</div><div class=\"desc\">7-8\u5929\u5185\u518d\u52a0\u8fd9\u4e9b\u70b9\u4f1a\u727a\u7272\u4e5d\u5be8\u6c9f\u548c\u4ea4\u901a\u7f13\u51b2\uff0c\u4e14\u4e0e\u672c\u7ebf\u8def\u65b9\u5411\u4e0d\u5b8c\u5168\u987a\u3002</div></div>\n  <div class=\"card\"><div class=\"name\">\u9752\u57ce\u5c71\u4f5c\u4e3a\u5907\u9009</div><div class=\"desc\">\u82e5 D4 \u4e0d\u5317\u4e0a\u6216\u5929\u6c14\u4e0d\u9002\u5408\u9ec4\u9f99\uff0c\u53ef\u66ff\u6362\u4e3a\u9752\u57ce\u5c71\uff1b\u4e3b\u7ebf\u8def\u4e2d\u4e0d\u5f3a\u585e\u3002</div></div>\n</div>\n<div class=\"section-head\">\u98ce\u9669\u63d0\u793a</div>\n<div class=\"day-list\">\n  <div class=\"card\"><div class=\"name\">7\u6708\u96e8\u5b63</div><div class=\"desc\">\u963f\u575d\u5c71\u8def\u3001\u6c9f\u53e3\u63a5\u9a73\u548c\u666f\u533a\u6e38\u89c8\u90fd\u8981\u7559\u7f13\u51b2\uff1b\u6700\u540e\u4e00\u5929\u4e0d\u8981\u628a\u8fd4\u7a0b\u822a\u73ed\u538b\u5f97\u592a\u7d27\u3002</div></div>\n  <div class=\"card\"><div class=\"name\">\u9ad8\u6d77\u62d4</div><div class=\"desc\">\u9ec4\u9f99\u548c\u5ddd\u4e3b\u5bfa\u6d77\u62d4\u8f83\u9ad8\uff0c\u907f\u514d\u5267\u70c8\u8fd0\u52a8\u3002\u82e5\u5934\u75db\u80f8\u95f7\uff0c\u9ec4\u9f99\u53ef\u76f4\u63a5\u5220\u6389\u3002</div></div>\n</div>\n<div class=\"section-head\">\u56fe\u4f8b</div>\n<div class=\"legend\">\n  <div class=\"legend-item\"><div class=\"legend-dot\" style=\"background:var(--tint-red)\"></div>\u9910\u5385</div>\n  <div class=\"legend-item\"><div class=\"legend-dot\" style=\"background:var(--tint-blue)\"></div>\u666f\u70b9</div>\n  <div class=\"legend-item\"><div class=\"legend-dot\" style=\"background:var(--tint-purple)\"></div>\u5907\u9009</div>\n  <div class=\"legend-item\"><div class=\"legend-dot\" style=\"background:var(--tint-orange)\"></div>\u9152\u5e97</div>\n</div>";
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ENGINE — Do not modify below unless customizing behavior   ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const map = L.map('map', { center: [HOTEL.lat || 35.69, HOTEL.lng || 139.74], zoom: 12, zoomControl: false, attributionControl: true });
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+
+/* ── Geolocation ── */
+const LocateControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const btn = L.DomUtil.create('button', 'locate-btn');
+    btn.innerHTML = '📍';
+    btn.title = '我的位置';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener('click', () => {
+      btn.classList.add('active');
+      map.locate({ setView: true, maxZoom: 15 });
+    });
+    this._btn = btn;
+    return btn;
+  }
+});
+new LocateControl().addTo(map);
+let locMarker, locCircle;
+map.on('locationfound', e => {
+  const r = e.accuracy / 2;
+  if (locMarker) { locMarker.setLatLng(e.latlng); locCircle.setLatLng(e.latlng).setRadius(r); }
+  else {
+    locMarker = L.marker(e.latlng, {
+      icon: L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#007aff;border:2.5px solid #fff;box-shadow:0 0 6px rgba(0,122,255,.5)"></div><div class="loc-pulse" style="position:absolute;top:0;left:0"></div>', iconSize:[14,14], iconAnchor:[7,7] }),
+      zIndexOffset: 2000
+    }).addTo(map);
+    locCircle = L.circle(e.latlng, { radius: r, color: '#007aff', fillColor: '#007aff', fillOpacity: .08, weight: 1 }).addTo(map);
+  }
+});
+map.on('locationerror', () => {});
+
+function icon(color, emoji) {
+  return L.divIcon({ className: '', html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.18)">${emoji||''}</div>`, iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-16] });
+}
+
+if (HOTEL.lat) L.marker([HOTEL.lat, HOTEL.lng], { icon: icon('#ff9500','🏨'), zIndexOffset: 1000 }).addTo(map).bindPopup(`<b>${HOTEL.name}</b>`);
+
+let markers = [], polylines = [];
+const emojis = { food:'🍽️', spot:'📍', hotel:'🏨', transport:'🚃', drink:'🍺' };
+
+function clearMap() { markers.forEach(m=>map.removeLayer(m)); polylines.forEach(p=>map.removeLayer(p)); markers=[]; polylines=[]; }
+
+function showDay(idx) {
+  clearMap();
+  if (idx === 0) {
+    const pts = [];
+    DAYS.forEach(d => d.locations.forEach(l => { if(l.lat) pts.push([l.lat,l.lng]); }));
+    if(pts.length) map.fitBounds(pts, {padding:[30,30]});
+    DAYS.slice(1).forEach(d => {
+      d.locations.filter(l=>l.time!=='—').forEach(l => {
+        const m = L.circleMarker([l.lat,l.lng], { radius:4, fillColor:d.color, color:'#fff', weight:1.5, fillOpacity:.9 }).addTo(map).bindPopup(`<b>${l.name}</b><br><span style="color:#86868b">${d.label}</span>`);
+        markers.push(m);
+      });
+    });
+    return;
+  }
+  const day = DAYS.find(d=>d.id===idx);
+  if(!day) return;
+  const coords = [];
+  day.locations.forEach(l => {
+    if(!l.lat) return;
+    const m = L.marker([l.lat,l.lng], { icon: icon(day.color, emojis[l.type]||'📌') }).addTo(map);
+    const gmapQ = l.gmap||encodeURIComponent(l.name+' Tokyo');
+    m.bindPopup(`<b>${l.name}</b>${l.time!=='—'?'<br><span style="color:#86868b">'+l.time+'</span>':''}<br>${l.desc}${l.budget?'<br><span style="color:#ff9500">'+l.budget+'</span>':''}<br><a href="#" onclick="event.preventDefault();openAS('${l.name.replace(/'/g,"\\'")}',${l.lat},${l.lng},'${gmapQ}')">📍 导航</a>${l.xhs?' · <a href="'+l.xhs+'" target="_blank">📕 小红书</a>':''}`);
+    markers.push(m);
+    if(l.time!=='—') coords.push([l.lat,l.lng]);
+  });
+  if(coords.length>1) { const pl = L.polyline(coords, { color:day.color, weight:2.5, opacity:.5, dashArray:'6,5' }).addTo(map); polylines.push(pl); }
+  if(coords.length) map.fitBounds(coords, { padding:[40,40], maxZoom:14 });
+}
+
+// ══════════ RENDER ══════════
+function payChips(pay) {
+  if(!pay) return '';
+  let h = '<div class="pays">';
+  const m = { cash:'💴', card:'💳', suica:'Suica', paypay:'PayPay', alipay:'支付宝', wechat:'微信' };
+  for(const [k,label] of Object.entries(m)) {
+    if(pay[k]!==undefined) { const c = pay[k]===1?'ok':pay[k]===0.5?'idk':'no'; h += `<span class="pay ${c}">${label}</span>`; }
+  }
+  return h+'</div>';
+}
+
+// ── 运行环境检测：在第三方 App 的 WebView 里，自定义 scheme 基本会被拦截 ──
+const IN_APP_WEBVIEW = (() => {
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /micromessenger|xhs|xhsdiscover|discover\/|tiktok|aweme|weibo|qq\/|qqbrowser|alipayclient|dingtalk|lark|feishu|ucbrowser|baiduboxapp|toutiao|newsarticle/.test(ua);
+})();
+
+function xhsKeyword(loc) {
+  if(loc.xhsKeyword) return loc.xhsKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function xhsAppUrl(loc) { return `xhsdiscover://search/result?keyword=${encodeURIComponent(xhsKeyword(loc))}&target_search=notes&source=deeplink`; }
+function xhsWebUrl(loc) { return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(xhsKeyword(loc))}&source=web_explore_feed`; }
+
+function dpKeyword(loc) {
+  if(loc.dianpingKeyword) return loc.dianpingKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function dpAppUrl(loc) { return `dianping://searchshoplist?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+function dpWebUrl(loc) { return `https://m.dianping.com/searchshop?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+
+window._extLocs = {};
+DAYS.forEach(d => d.locations.forEach(l => { window._extLocs[`${d.id}::${l.name}`] = l; }));
+window._xhsLocs = window._extLocs;
+
+function openExt(key, kind) {
+  const loc = window._extLocs[key]; if(!loc) return false;
+  if (IN_APP_WEBVIEW) {
+    window.location.href = kind==='dp' ? dpWebUrl(loc) : xhsWebUrl(loc);
+  } else {
+    window.location.href = kind==='dp' ? dpAppUrl(loc) : xhsAppUrl(loc);
+  }
+  return false;
+}
+function openXhs(key) { return openExt(key, 'xhs'); }
+function openDp(key)  { return openExt(key, 'dp'); }
+
+function locCard(loc, dayIdx) {
+  const dot = loc.type==='food'?'food':loc.type==='spot'?'spot':loc.type==='drink'?'drink':loc.type==='hotel'?'hotel':'transport';
+  const bdg = loc.type==='food'?'<span class="badge food">餐</span>':loc.type==='spot'?'<span class="badge spot">景</span>':loc.type==='drink'?'<span class="badge drink">饮</span>':'';
+  const uid = `d${dayIdx}-${loc.name.replace(/\W/g,'')}`;
+  const locKey = `${dayIdx}::${loc.name}`;
+  const gmapQ = loc.gmap||encodeURIComponent(loc.name+' Tokyo');
+  let lnk = `<button class="btn nav" onclick="openAS('${loc.name.replace(/'/g,"\\'")}',${loc.lat},${loc.lng},'${gmapQ}')">📍 导航</button>`;
+  if(loc.xhs||loc.xhsKeyword) {
+    const xhsHref = IN_APP_WEBVIEW ? xhsWebUrl(loc) : xhsAppUrl(loc);
+    const xhsLabel = IN_APP_WEBVIEW ? '📕 小红书' : '📕 小红书 App';
+    lnk += `<a href="${xhsHref}" onclick="return openXhs('${locKey.replace(/'/g,"\\'")}')" class="btn xhs">${xhsLabel}</a>`;
+  }
+  const dpEnabled = loc.dianping !== false &&
+    (loc.dianping || loc.dianpingKeyword || loc.type==='food' || loc.type==='drink');
+  if(dpEnabled) {
+    const dpHref = IN_APP_WEBVIEW ? dpWebUrl(loc) : dpAppUrl(loc);
+    const dpLabel = IN_APP_WEBVIEW ? '🍜 大众点评' : '🍜 大众点评 App';
+    lnk += `<a href="${dpHref}" onclick="return openDp('${locKey.replace(/'/g,"\\'")}')" class="btn dp">${dpLabel}</a>`;
+  }
+  if(loc.reserve) lnk += `<a href="${loc.reserve}" target="_blank" class="btn rsv">📅 预约</a>`;
+  return `<div class="tl-item"><div class="tl-dot ${dot}"></div><div class="card" onclick="if(!event.target.closest('.btn,.links'))toggle('${uid}')"><div class="time">${loc.time!=='—'?loc.time:'备选'}</div><div class="name">${bdg} ${loc.name}</div><div class="desc">${loc.desc}</div>${loc.budget?'<div class="budget">'+loc.budget+'</div>':''}${payChips(loc.pay)}<div class="links">${lnk}</div>${loc.detail?'<div class="details" id="'+uid+'">'+loc.detail.replace(/\n/g,'<br>')+'</div>':''}</div></div>`;
+}
+
+function renderDay(idx) {
+  const d = DAYS.find(x=>x.id===idx); if(!d) return '';
+  const main = d.locations.filter(l=>l.time!=='—');
+  const alt = d.locations.filter(l=>l.time==='—');
+  let h = `<div class="day-head"><h2>${d.title}</h2><p>${d.date}</p></div>`;
+  if(main.length) { h += '<div class="section-head">行程</div><div class="timeline">'; main.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  if(alt.length) { h += '<div class="section-head">备选</div><div class="timeline">'; alt.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  return h;
+}
+
+// ══════════ NAV ══════════
+let cur = 0;
+const tabsEl = document.getElementById('tabs');
+const contentEl = document.getElementById('content');
+
+DAYS.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (d.id===0?' active':'');
+  btn.dataset.day = d.id;
+  btn.textContent = d.label;
+  tabsEl.appendChild(btn);
+});
+
+function go(idx) {
+  cur = idx;
+  tabsEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.day===idx));
+  contentEl.innerHTML = idx===0 ? overviewContent() : renderDay(idx);
+  showDay(idx);
+  contentEl.scrollTo({top:0});
+  const tab = tabsEl.querySelector(`[data-day="${idx}"]`);
+  if(tab) tab.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+}
+
+function toggle(id) { const el=document.getElementById(id); if(el) el.classList.toggle('closed'); }
+
+tabsEl.addEventListener('click', e => { const t=e.target.closest('.tab'); if(t) go(+t.dataset.day); });
+
+go(0);
+
+/* ── Action Sheet for Navigation ── */
+const asOverlay = document.createElement('div');
+asOverlay.className = 'as-overlay';
+asOverlay.innerHTML = `<div class="as-sheet">
+  <div class="as-group" id="as-opts"></div>
+  <div class="as-group"><button class="as-item as-cancel" onclick="closeAS()">取消</button></div>
+</div>`;
+document.body.appendChild(asOverlay);
+asOverlay.addEventListener('click', e => { if (e.target === asOverlay) closeAS(); });
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+function amapAppUrl(name, lat, lng) {
+  const scheme = IS_IOS ? 'iosamap' : 'androidamap';
+  return `${scheme}://viewMap?sourceApplication=trip&poiname=${encodeURIComponent(name)}&lat=${lat}&lon=${lng}&dev=0`;
+}
+function amapWebUrl(name, lat, lng) {
+  return `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name)}&src=trip&coordinate=wgs84&callnative=1`;
+}
+function openAmap(name, lat, lng) {
+  if (IN_APP_WEBVIEW) { window.open(amapWebUrl(name, lat, lng)); return; }
+  window.location.href = amapAppUrl(name, lat, lng);
+}
+
+function openAS(name, lat, lng, gmap) {
+  const q = gmap || encodeURIComponent(name + ' Tokyo');
+  const encName = encodeURIComponent(name);
+  const safeName = name.replace(/'/g,"\\'");
+  // WebView 内 maps:// 通常被拦截，改用 https Apple Maps URL —— iOS 系统会自动拉起 Apple Maps
+  const appleUrl = IN_APP_WEBVIEW
+    ? `https://maps.apple.com/?q=${lat},${lng}&ll=${lat},${lng}&name=${encName}`
+    : `maps://maps.apple.com/?q=${lat},${lng}&name=${encName}`;
+  const googleUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  document.getElementById('as-opts').innerHTML =
+    `<button class="as-item" onclick="window.open('${appleUrl}');closeAS()">🍎 Apple Maps</button>` +
+    `<button class="as-item" onclick="window.open('${googleUrl}');closeAS()">🗺️ Google Maps</button>` +
+    `<button class="as-item" onclick="openAmap('${safeName}',${lat},${lng});closeAS()">🧭 高德地图 App</button>`;
+  asOverlay.classList.add('show');
+}
+function closeAS() { asOverlay.classList.remove('show'); }
+</script>
+</body>
+</html>
